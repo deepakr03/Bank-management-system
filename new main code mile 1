@@ -1,0 +1,236 @@
+
+import json
+import math
+
+
+EPS = 1e-9
+
+
+def rectangles_intersect_hexagon(cx, cy, x, y, w, h, side):
+    """
+    Separating Axis Theorem:
+    Check whether an axis-aligned rectangle intersects
+    a flat-top regular hexagon.
+    """
+
+    hh = math.sqrt(3) * side / 2
+
+    vertices = [
+        (side, 0),
+        (side / 2, hh),
+        (-side / 2, hh),
+        (-side, 0),
+        (-side / 2, -hh),
+        (side / 2, -hh)
+    ]
+
+    axes = [
+        (1, 0),
+        (0, 1),
+        (math.sqrt(3) / 2, 0.5),
+        (math.sqrt(3) / 2, -0.5)
+    ]
+
+    rcx = x + w / 2
+    rcy = y + h / 2
+
+    for ux, uy in axes:
+
+        rect_center = rcx * ux + rcy * uy
+
+        rect_radius = (
+            abs(ux) * w + abs(uy) * h
+        ) / 2
+
+        rect_min = rect_center - rect_radius
+        rect_max = rect_center + rect_radius
+
+        projections = [
+            vx * ux + vy * uy
+            for vx, vy in vertices
+        ]
+
+        hex_center = cx * ux + cy * uy
+
+        hex_min = hex_center + min(projections)
+        hex_max = hex_center + max(projections)
+
+        tolerance = 1e-8 * max(
+            1, abs(cx), abs(cy), abs(x), abs(y), side
+        )
+
+        if (
+            rect_max < hex_min - tolerance
+            or hex_max < rect_min - tolerance
+        ):
+            return False
+
+    return True
+
+
+def generate_shots(care_areas, side, offset_x, offset_y):
+
+    dx = 3 * side
+    dy = math.sqrt(3) * side / 2
+
+    selected = set()
+
+    for x, y, w, h in care_areas:
+
+        # Hexagons whose vertical bounding boxes
+        # could intersect the rectangle.
+
+        j_min = math.ceil(
+            (y - dy - offset_y) / dy - EPS
+        )
+
+        j_max = math.floor(
+            (y + h + dy - offset_y) / dy + EPS
+        )
+
+        for j in range(j_min, j_max + 1):
+
+            shift = (j % 2) * 1.5 * side
+
+            base_x = offset_x + shift
+
+            i_min = math.ceil(
+                (x - side - base_x) / dx - EPS
+            )
+
+            i_max = math.floor(
+                (x + w + side - base_x) / dx + EPS
+            )
+
+            for i in range(i_min, i_max + 1):
+
+                cx = base_x + i * dx
+                cy = offset_y + j * dy
+
+                if rectangles_intersect_hexagon(
+                    cx, cy, x, y, w, h, side
+                ):
+                    selected.add((i, j))
+
+    return selected
+
+
+def find_best_layout(care_areas, side):
+
+    dx = 3 * side
+    dy = math.sqrt(3) * side
+
+    best = None
+    best_offset = None
+
+    # Search different grid offsets.
+    divisions = 12
+
+    for ix in range(divisions):
+
+        ox = dx * ix / divisions
+
+        for iy in range(divisions):
+
+            oy = dy * iy / divisions
+
+            current = generate_shots(
+                care_areas,
+                side,
+                ox,
+                oy
+            )
+
+            if best is None or len(current) < len(best):
+
+                best = current
+                best_offset = (ox, oy)
+
+    if len(best) > 20000:
+        raise ValueError("Shot limit exceeded")
+
+    ox, oy = best_offset
+
+    result = []
+
+    for i, j in best:
+
+        cx = (
+            ox
+            + (j % 2) * 1.5 * side
+            + i * 3 * side
+        )
+
+        cy = oy + j * math.sqrt(3) * side / 2
+
+        result.append([cx, cy])
+
+    return result
+
+
+def solve_case(case):
+
+    side = float(case["side"])
+    stage_error = float(case.get("stage_error", 0))
+    target = float(case.get("coverage_target", 100))
+
+    care_areas = case["care_areas"]
+
+    if side <= 0:
+        raise ValueError("Invalid hexagon side")
+
+    if stage_error != 0 or target != 100:
+        raise ValueError(
+            "This implementation supports M1 only"
+        )
+
+    for area in care_areas:
+
+        if len(area) != 4:
+            raise ValueError("Invalid care area")
+
+        x, y, w, h = area
+
+        if (
+            x < 0 or y < 0
+            or w <= 0 or h <= 0
+            or x + w > 10000000
+            or y + h > 10000000
+        ):
+            raise ValueError("Invalid rectangle")
+
+    if not care_areas:
+        return []
+
+    return find_best_layout(care_areas, side)
+
+
+def main():
+
+    input_file = "Milestone1_input.json"
+    output_file = "Milestone1_output.json"
+
+    with open(input_file, "r") as f:
+        data = json.load(f)
+
+    results = []
+
+    for index, case in enumerate(data):
+
+        print("Processing case:", index + 1)
+
+        centres = solve_case(case)
+
+        results.append(centres)
+
+        print("Shots generated:", len(centres))
+
+    with open(output_file, "w") as f:
+        json.dump(results, f, indent=4)
+
+    print("\nAll cases processed.")
+    print("Output saved to:", output_file)
+
+
+if __name__ == "__main__":
+    main()
