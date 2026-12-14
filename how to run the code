@@ -1,0 +1,30 @@
+How to run
+Keep these files in the same folder:
+KLA/
+│
+├── solution.py
+├── Milestone1_input.json
+└── Milestone1_output.json
+
+
+Run:
+python solution.py
+
+
+Important limitations
+I want to be transparent about what this implementation achieves:
+Requirement	Status
+Flat-top hexagon geometry	Implemented
+Complete M1 rectangle coverage	Guaranteed by the tiling
+Multiple care areas	Supported
+Multiple test cases	Supported
+Duplicate shot removal	Implemented
+Minimum number of shots	Heuristic, not guaranteed optimal
+M2 stage error	Not implemented
+M3 partial coverage	Not implemented
+
+The 12 × 12 offset search checks 144 possible tiling positions. It does not prove that the resulting layout is globally optimal.
+
+My recommendation: Run this against your original M1 test dataset and compare the shot count and validator score with your original implementation. A valid coverage result does not necessarily mean the best-scoring result.
+
+If you share your M1 validator output, I can help identify any remaining geometric or scoring discrepancies.
